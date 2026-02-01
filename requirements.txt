@@ -1,0 +1,7 @@
+# Core dependencies
+uvicorn>=0.30.0
+starlette>=0.37.0
+
+# A2A and A2UI - install from the cloned A2UI repository
+# These need to be installed separately from the A2UI repo
+# See README.md for installation instructions

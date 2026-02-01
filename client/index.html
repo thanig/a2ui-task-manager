@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AG UI Task Manager - Agentic Demo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f3f4f6;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+        }
+
+        /* Layout: Split Screen */
+        .app-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Left Side: A2UI Application */
+        .ui-panel {
+            flex: 2;
+            padding: 2rem;
+            overflow-y: auto;
+            background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
+            border-right: 1px solid #e5e7eb;
+        }
+
+        /* Right Side: Copilot / Chat */
+        .copilot-panel {
+            flex: 1;
+            min-width: 350px;
+            max-width: 450px;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            box-shadow: -4px 0 20px rgba(0, 0, 0, 0.05);
+        }
+
+        .copilot-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #e5e7eb;
+            background: #ffffff;
+        }
+
+        .copilot-header h2 {
+            font-size: 1.25rem;
+            color: #111827;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .copilot-messages {
+            flex: 1;
+            padding: 1.5rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            background: #f9fafb;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 1rem;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background: #6366f1;
+            color: white;
+            border-bottom-right-radius: 2px;
+        }
+
+        .message.agent {
+            align-self: flex-start;
+            background: white;
+            border: 1px solid #e5e7eb;
+            color: #374151;
+            border-bottom-left-radius: 2px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+        }
+
+        .copilot-input {
+            padding: 1.5rem;
+            background: white;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-wrapper input {
+            width: 100%;
+            padding: 1rem;
+            padding-right: 3rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        .input-wrapper input:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        .send-btn {
+            position: absolute;
+            right: 0.5rem;
+            background: none;
+            border: none;
+            color: #6366f1;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 50%;
+            transition: background 0.2s;
+        }
+
+        .send-btn:hover {
+            background: #eff6ff;
+        }
+
+        /* Existing UI Styles (Simplified) */
+        .header {
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            color: #1f2937;
+            margin-bottom: 0.5rem;
+        }
+
+        .task-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .task-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .task-title {
+            font-weight: 600;
+            font-size: 1.1rem;
+            flex: 1;
+        }
+
+        .task-title.completed {
+            text-decoration: line-through;
+            color: #9ca3af;
+        }
+
+        .btn-danger {
+            background: #fee2e2;
+            color: #ef4444;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn-danger:hover {
+            background: #fecaca;
+        }
+
+        .add-btn {
+            background: #6366f1;
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+            margin-bottom: 2rem;
+        }
+
+        /* A2UI Message Log (Hidden by default, toggleable) */
+        .debug-toggle {
+            position: fixed;
+            bottom: 1rem;
+            left: 1rem;
+            font-size: 0.8rem;
+            color: #9ca3af;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Main Application Area -->
+        <div class="ui-panel">
+            <div class="header">
+                <h1>✅ AG UI Task Manager</h1>
+                <p>Chat with the agent to control the app!</p>
+            </div>
+
+            <!-- Manually recreating the generic A2UI container for this demo -->
+            <button class="add-btn" onclick="openAddForm()">+ New Task</button>
+            <div id="task-list">Loading...</div>
+        </div>
+
+        <!-- Copilot Chat Sidebar -->
+        <div class="copilot-panel">
+            <div class="copilot-header">
+                <h2>✨ Copilot</h2>
+            </div>
+            <div class="copilot-messages" id="chat-messages">
+                <div class="message agent">
+                    Hi! I'm your Agentic Copilot. You can ask me to add tasks, mark them as done, or clean up your list.
+                    Try saying "Add buy milk"!
+                </div>
+            </div>
+            <div class="copilot-input">
+                <form id="chat-form" class="input-wrapper">
+                    <input type="text" id="chat-input" placeholder="Type a command..." autocomplete="off">
+                    <button type="submit" class="send-btn">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API = 'http://localhost:8080';
+        let tasks = [];
+
+        // --- Core UI Functions ---
+        
+        function renderTasks() {
+            const list = document.getElementById('task-list');
+            if (!tasks.length) {
+                list.innerHTML = `<div style="text-align:center; color:#9ca3af; padding:2rem;">No tasks yet! Ask Copilot to add one.</div>`;
+                return;
+            }
+            
+            list.innerHTML = tasks.map(t => `
+                <div class="task-card">
+                    <input type="checkbox" ${t.completed ? 'checked' : ''} onchange="toggleTask('${t.id}')">
+                    <div class="task-title ${t.completed ? 'completed' : ''}">${t.title}</div>
+                    <button class="btn-danger" onclick="deleteTask('${t.id}')">Delete</button>
+                </div>
+            `).join('');
+        }
+
+        // --- Data Handling ---
+
+        function handleA2UIMessages(jsonl) {
+            const lines = jsonl.trim().split('\n');
+            lines.forEach(line => {
+                if (!line.trim()) return;
+                try {
+                    const msg = JSON.parse(line);
+                    
+                    // 1. Data Update (Standard A2UI)
+                    if (msg.dataModelUpdate) {
+                        const content = msg.dataModelUpdate.contents.find(c => c.key === 'tasks');
+                        if (content && content.valueList) {
+                            tasks = content.valueList.map(item => {
+                                const t = {};
+                                item.valueMap.forEach(f => {
+                                    if (f.valueString !== undefined) t[f.key] = f.valueString;
+                                    else if (f.valueBoolean !== undefined) t[f.key] = f.valueBoolean;
+                                });
+                                return t;
+                            });
+                            renderTasks();
+                        }
+                    }
+                    
+                    // 2. Chat Response (Our Custom Extension for AG UI)
+                    if (msg.chatResponse) {
+                        addMessage(msg.chatResponse.text, 'agent');
+                    }
+                    
+                } catch(e) { console.error(e); }
+            });
+        }
+
+        async function fetchTasks() {
+            try {
+                const res = await fetch(`${API}/tasks`);
+                const text = await res.text();
+                handleA2UIMessages(text);
+            } catch(e) { console.error("Connection failed", e); }
+        }
+
+        async function sendAction(name, payload = {}) {
+            try {
+                const res = await fetch(`${API}/action`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ name, ...payload })
+                });
+                const text = await res.text();
+                handleA2UIMessages(text);
+            } catch(e) { console.error("Action failed", e); }
+        }
+
+        // --- Actions ---
+
+        window.toggleTask = (taskId) => sendAction('toggle_task', { taskId });
+        window.deleteTask = (taskId) => sendAction('delete_task', { taskId });
+        window.openAddForm = () => {
+            const title = prompt("Task Title:");
+            if(title) sendAction('add_task', { title, description: "Added manually" });
+        };
+
+        // --- Chat / Copilot Logic ---
+
+        function addMessage(text, role) {
+            const msgs = document.getElementById('chat-messages');
+            const div = document.createElement('div');
+            div.className = `message ${role}`;
+            div.innerText = text;
+            msgs.appendChild(div);
+            msgs.scrollTop = msgs.scrollHeight;
+        }
+
+        document.getElementById('chat-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if(!text) return;
+
+            addMessage(text, 'user');
+            input.value = '';
+
+            // Send to agent as 'chat' action
+            await sendAction('chat', { message: text });
+        });
+
+        // Start
+        fetchTasks();
+    </script>
+</body>
+
+</html>
